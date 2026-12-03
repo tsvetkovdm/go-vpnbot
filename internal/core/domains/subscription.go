@@ -125,7 +125,7 @@ func daysInMonth(year int, month time.Month, loc *time.Location) int {
 }
 
 func addMonths(date time.Time, n, anchor int) time.Time {
-	first := time.Date(date.Year(), date.Month()+time.Month(1), 1, 0, 0, 0, 0, date.Location())
+	first := time.Date(date.Year(), date.Month()+time.Month(n), 1, 0, 0, 0, 0, date.Location())
 	day := min(anchor, daysInMonth(first.Year(), first.Month(), date.Location()))
 
 	return time.Date(first.Year(), first.Month(), day, 0, 0, 0, 0, date.Location())
