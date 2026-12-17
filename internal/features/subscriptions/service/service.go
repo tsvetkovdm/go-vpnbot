@@ -8,10 +8,12 @@ import (
 
 	domain "github.com/tsvetkovdm/go-vpnbot/internal/core/domains"
 	core_errors "github.com/tsvetkovdm/go-vpnbot/internal/core/errors"
+	core_postgres_pool "github.com/tsvetkovdm/go-vpnbot/internal/core/repository/postgres/pool"
 )
 
 type SubscriptionsService struct {
 	subscriptionsRepository SubscriptionsRepository
+	transactor              core_postgres_pool.Transactor
 }
 
 type SubscriptionsRepository interface {
@@ -34,13 +36,20 @@ type SubscriptionsRepository interface {
 		ctx context.Context,
 		telegramID int64,
 	) (int64, error)
+
+	ClaimDueReminders(
+		ctx context.Context,
+		kind domain.ReminderKind,
+	) ([]domain.DueReminder, error)
 }
 
 func NewSubscriptionsService(
 	subscriptionsRepository SubscriptionsRepository,
+	transactor core_postgres_pool.Transactor,
 ) *SubscriptionsService {
 	return &SubscriptionsService{
 		subscriptionsRepository: subscriptionsRepository,
+		transactor:              transactor,
 	}
 }
 
