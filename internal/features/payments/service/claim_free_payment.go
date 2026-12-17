@@ -54,5 +54,7 @@ func (s *PaymentsService) ClaimFreePayment(
 		return domain.ResolvedPayment{}, fmt.Errorf("claim free payment: %w", err)
 	}
 
+	s.accessSyncer.Trigger()
+
 	return result, nil
 }
