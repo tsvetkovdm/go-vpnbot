@@ -13,6 +13,7 @@ type ReconcileWorker struct {
 	accessService AccessService
 	config        Config
 	log           *core_logger.Logger
+	trigger       chan struct{}
 }
 
 type AccessService interface {
@@ -31,6 +32,14 @@ func NewReconcileWorker(
 		accessService: accessService,
 		config:        config,
 		log:           log,
+		trigger:       make(chan struct{}, 1),
+	}
+}
+
+func (w *ReconcileWorker) Trigger() {
+	select {
+	case w.trigger <- struct{}{}:
+	default:
 	}
 }
 
@@ -51,6 +60,9 @@ func (w *ReconcileWorker) Run(ctx context.Context) error {
 			w.log.Warn("xray reconciler stopped")
 			return nil
 		case <-ticker.C:
+			w.reconcile(ctx)
+		case <-w.trigger:
+			w.log.Debug("xray reconcile triggered")
 			w.reconcile(ctx)
 		}
 	}

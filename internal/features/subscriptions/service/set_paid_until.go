@@ -35,5 +35,7 @@ func (s *SubscriptionsService) SetPaidUntil(
 		return domain.Subscription{}, fmt.Errorf("set paid until: %w", err)
 	}
 
+	s.accessSyncer.Trigger()
+
 	return sub, nil
 }

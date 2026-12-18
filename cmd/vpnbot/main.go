@@ -100,9 +100,35 @@ func main() {
 		logger.Fatal("failed to ensure super admin", zap.Error(err))
 	}
 
+	logger.Debug("initializing xray client")
+	xrayClient, err := core_xray.NewClient(core_xray.NewConfigMust())
+	if err != nil {
+		logger.Fatal("failed to init xray client", zap.Error(err))
+	}
+	defer xrayClient.Close()
+
+	logger.Debug("initializing feature", zap.String("feature", "access"))
+	accessRepository := access_postgres_repository.NewAccessRepository(pool)
+	accessService := access_service.NewAccessService(accessRepository, xrayClient)
+	accessTransportHTTP := access_transport_http.NewAccessHTTPHandler(
+		accessService,
+		access_transport_http.NewConfigMust(),
+		cfg.AdminContact,
+	)
+	accessTransportTG := access_transport_tg.NewAccessTGHandler(
+		bot,
+		accessService,
+		access_transport_tg.NewConfigMust(),
+	)
+	reconcileWorker := access_transport_worker.NewReconcileWorker(
+		accessService,
+		access_transport_worker.NewConfigMust(),
+		logger,
+	)
+
 	logger.Debug("initializing feature", zap.String("feature", "users"))
 	usersRepository := users_postgres_repository.NewUsersRepository(pool)
-	usersService := users_service.NewUsersService(usersRepository)
+	usersService := users_service.NewUsersService(usersRepository, reconcileWorker)
 	usersTransportTG := users_transport_tg.NewUsersTGHandler(
 		bot,
 		usersService,
@@ -113,7 +139,11 @@ func main() {
 
 	logger.Debug("initializing feature", zap.String("feature", "subscriptions"))
 	subscriptionsRepository := subscriptions_postgres_repository.NewSubscriptionsRepository(pool)
-	subscriptionsService := subscriptions_service.NewSubscriptionsService(subscriptionsRepository, pool)
+	subscriptionsService := subscriptions_service.NewSubscriptionsService(
+		subscriptionsRepository,
+		reconcileWorker,
+		pool,
+	)
 	subscriptionsTransportTG := subscriptions_transport_tg.NewSubscriptionsTGHandler(
 		bot,
 		subscriptionsService,
@@ -142,6 +172,7 @@ func main() {
 	paymentsService := payments_service.NewPaymentsService(
 		paymentsRepository,
 		subscriptionsService,
+		reconcileWorker,
 		pool,
 	)
 	paymentsTransportTG := payments_transport_tg.NewPaymentsTGHandler(
@@ -152,32 +183,6 @@ func main() {
 		payments_transport_tg.NewConfigMust(),
 		cfg.AdminContact,
 		cfg.SuperAdminTelegramID,
-	)
-
-	logger.Debug("initializing xray client")
-	xrayClient, err := core_xray.NewClient(core_xray.NewConfigMust())
-	if err != nil {
-		logger.Fatal("failed to init xray client", zap.Error(err))
-	}
-	defer xrayClient.Close()
-
-	logger.Debug("initializing feature", zap.String("feature", "access"))
-	accessRepository := access_postgres_repository.NewAccessRepository(pool)
-	accessService := access_service.NewAccessService(accessRepository, xrayClient)
-	accessTransportHTTP := access_transport_http.NewAccessHTTPHandler(
-		accessService,
-		access_transport_http.NewConfigMust(),
-		cfg.AdminContact,
-	)
-	accessTransportTG := access_transport_tg.NewAccessTGHandler(
-		bot,
-		accessService,
-		access_transport_tg.NewConfigMust(),
-	)
-	reconcileWorker := access_transport_worker.NewReconcileWorker(
-		accessService,
-		access_transport_worker.NewConfigMust(),
-		logger,
 	)
 
 	logger.Debug("initializing HTTP server")

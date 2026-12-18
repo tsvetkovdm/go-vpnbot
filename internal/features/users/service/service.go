@@ -8,6 +8,7 @@ import (
 
 type UsersService struct {
 	usersRepository UsersRepository
+	accessSyncer    AccessSyncer
 }
 
 type UsersRepository interface {
@@ -58,10 +59,16 @@ type UsersRepository interface {
 	) (domain.UserOverview, error)
 }
 
+type AccessSyncer interface {
+	Trigger()
+}
+
 func NewUsersService(
 	usersRepository UsersRepository,
+	accessSyncer AccessSyncer,
 ) *UsersService {
 	return &UsersService{
 		usersRepository: usersRepository,
+		accessSyncer:    accessSyncer,
 	}
 }

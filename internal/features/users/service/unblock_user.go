@@ -13,5 +13,7 @@ func (s *UsersService) UnblockUser(
 		return fmt.Errorf("unblock user: %w", err)
 	}
 
+	s.accessSyncer.Trigger()
+
 	return nil
 }

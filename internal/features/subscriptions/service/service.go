@@ -13,6 +13,7 @@ import (
 
 type SubscriptionsService struct {
 	subscriptionsRepository SubscriptionsRepository
+	accessSyncer            AccessSyncer
 	transactor              core_postgres_pool.Transactor
 }
 
@@ -43,12 +44,18 @@ type SubscriptionsRepository interface {
 	) ([]domain.DueReminder, error)
 }
 
+type AccessSyncer interface {
+	Trigger()
+}
+
 func NewSubscriptionsService(
 	subscriptionsRepository SubscriptionsRepository,
+	accessSyncer AccessSyncer,
 	transactor core_postgres_pool.Transactor,
 ) *SubscriptionsService {
 	return &SubscriptionsService{
 		subscriptionsRepository: subscriptionsRepository,
+		accessSyncer:            accessSyncer,
 		transactor:              transactor,
 	}
 }

@@ -10,6 +10,7 @@ import (
 type PaymentsService struct {
 	paymentsRepository   PaymentsRepository
 	subscriptionsService SubscriptionsService
+	accessSyncer         AccessSyncer
 	transactor           core_postgres_pool.Transactor
 }
 
@@ -78,14 +79,20 @@ type SubscriptionsService interface {
 	) (domain.Subscription, error)
 }
 
+type AccessSyncer interface {
+	Trigger()
+}
+
 func NewPaymentsService(
 	paymentsRepository PaymentsRepository,
 	subscriptionsService SubscriptionsService,
+	accessSyncer AccessSyncer,
 	transactor core_postgres_pool.Transactor,
 ) *PaymentsService {
 	return &PaymentsService{
 		paymentsRepository:   paymentsRepository,
 		subscriptionsService: subscriptionsService,
+		accessSyncer:         accessSyncer,
 		transactor:           transactor,
 	}
 }

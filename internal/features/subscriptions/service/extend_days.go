@@ -22,5 +22,7 @@ func (s *SubscriptionsService) ExtendDays(
 		return domain.Subscription{}, fmt.Errorf("extend days: %w", err)
 	}
 
+	s.accessSyncer.Trigger()
+
 	return sub, nil
 }

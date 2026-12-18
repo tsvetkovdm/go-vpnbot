@@ -40,5 +40,7 @@ func (s *PaymentsService) ConfirmPayment(
 		return domain.ResolvedPayment{}, fmt.Errorf("confirm payment id=%d: %w", paymentID, err)
 	}
 
+	s.accessSyncer.Trigger()
+
 	return result, nil
 }
