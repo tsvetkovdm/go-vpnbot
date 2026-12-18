@@ -149,6 +149,10 @@ func (h *UsersTGHandler) Routes() []core_tg_poller.Route {
 	}
 }
 
+func (h *UsersTGHandler) FallbackRoute() core_tg_poller.Route {
+	return core_tg_poller.NewRoute("", "", h.Fallback)
+}
+
 func (h *UsersTGHandler) Flows() []core_tg_dialog.Flow {
 	return []core_tg_dialog.Flow{h.searchUserFlow}
 }

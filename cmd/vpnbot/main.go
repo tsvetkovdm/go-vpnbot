@@ -198,6 +198,7 @@ func main() {
 
 	router := core_tg_poller.NewRouter()
 	router.RegisterRoutes(usersTransportTG.Routes()...)
+	router.SetFallback(usersTransportTG.FallbackRoute())
 	router.RegisterRoutes(adminsTransportTG.Routes()...)
 	router.RegisterRoutes(plansTransportTG.Routes()...)
 	router.RegisterRoutes(subscriptionsTransportTG.Routes()...)
