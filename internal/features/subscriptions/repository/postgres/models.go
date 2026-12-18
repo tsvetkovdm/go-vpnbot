@@ -36,9 +36,9 @@ func (m SubscriptionModel) toDomain() domain.Subscription {
 	}
 }
 
-func scanSubscription(row core_postgres_pool.Row) (SubscriptionModel, error) {
+func scanSubscription(row core_postgres_pool.Row, extra ...any) (SubscriptionModel, error) {
 	var m SubscriptionModel
-	err := row.Scan(
+	dest := []any{
 		&m.ID,
 		&m.Version,
 		&m.UserID,
@@ -48,6 +48,7 @@ func scanSubscription(row core_postgres_pool.Row) (SubscriptionModel, error) {
 		&m.Notified1DayAt,
 		&m.CreatedAt,
 		&m.UpdatedAt,
-	)
+	}
+	err := row.Scan(append(dest, extra...)...)
 	return m, err
 }

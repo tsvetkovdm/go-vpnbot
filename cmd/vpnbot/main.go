@@ -38,6 +38,7 @@ import (
 	subscriptions_postgres_repository "github.com/tsvetkovdm/go-vpnbot/internal/features/subscriptions/repository/postgres"
 	subscriptions_service "github.com/tsvetkovdm/go-vpnbot/internal/features/subscriptions/service"
 	subscriptions_transport_tg "github.com/tsvetkovdm/go-vpnbot/internal/features/subscriptions/transport/tg"
+	subscriptions_transport_worker "github.com/tsvetkovdm/go-vpnbot/internal/features/subscriptions/transport/worker"
 	users_postgres_repository "github.com/tsvetkovdm/go-vpnbot/internal/features/users/repository/postgres"
 	users_service "github.com/tsvetkovdm/go-vpnbot/internal/features/users/service"
 	users_transport_tg "github.com/tsvetkovdm/go-vpnbot/internal/features/users/transport/tg"
@@ -112,12 +113,17 @@ func main() {
 
 	logger.Debug("initializing feature", zap.String("feature", "subscriptions"))
 	subscriptionsRepository := subscriptions_postgres_repository.NewSubscriptionsRepository(pool)
-	subscriptionsService := subscriptions_service.NewSubscriptionsService(subscriptionsRepository)
+	subscriptionsService := subscriptions_service.NewSubscriptionsService(subscriptionsRepository, pool)
 	subscriptionsTransportTG := subscriptions_transport_tg.NewSubscriptionsTGHandler(
 		bot,
 		subscriptionsService,
 		adminOnly,
 		dialogStore,
+	)
+	reminderWorker := subscriptions_transport_worker.NewRemindWorker(
+		subscriptionsService,
+		screens,
+		logger,
 	)
 
 	logger.Debug("initializing feature", zap.String("feature", "plans"))
@@ -233,6 +239,9 @@ func main() {
 	})
 	group.Go(func() error {
 		return reconcileWorker.Run(gctx)
+	})
+	group.Go(func() error {
+		return reminderWorker.Run(gctx)
 	})
 
 	if err := group.Wait(); err != nil {
