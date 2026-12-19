@@ -29,6 +29,8 @@ import (
 	admins_postgres_repository "github.com/tsvetkovdm/go-vpnbot/internal/features/admins/repository/postgres"
 	admins_service "github.com/tsvetkovdm/go-vpnbot/internal/features/admins/service"
 	admins_transport_tg "github.com/tsvetkovdm/go-vpnbot/internal/features/admins/transport/tg"
+	broadcast_transport_tg "github.com/tsvetkovdm/go-vpnbot/internal/features/broadcast/transport/tg"
+	broadcast_transport_worker "github.com/tsvetkovdm/go-vpnbot/internal/features/broadcast/transport/worker"
 	payments_postgres_repository "github.com/tsvetkovdm/go-vpnbot/internal/features/payments/repository/postgres"
 	payments_service "github.com/tsvetkovdm/go-vpnbot/internal/features/payments/service"
 	payments_transport_tg "github.com/tsvetkovdm/go-vpnbot/internal/features/payments/transport/tg"
@@ -185,6 +187,22 @@ func main() {
 		cfg.SuperAdminTelegramID,
 	)
 
+	logger.Debug("initializing feature", zap.String("feature", "broadcast"))
+	broadcastWorker := broadcast_transport_worker.NewBroadcastWorker(
+		usersService,
+		bot,
+		screens,
+		cfg.SuperAdminTelegramID,
+		logger,
+	)
+	broadcastTransportTG := broadcast_transport_tg.NewBroadcastTGHandler(
+		bot,
+		usersService,
+		broadcastWorker,
+		superAdminOnly,
+		dialogStore,
+	)
+
 	logger.Debug("initializing HTTP server")
 	mux := http.NewServeMux()
 	accessTransportHTTP.Register(mux)
@@ -204,6 +222,7 @@ func main() {
 	router.RegisterRoutes(subscriptionsTransportTG.Routes()...)
 	router.RegisterRoutes(paymentsTransportTG.Routes()...)
 	router.RegisterRoutes(accessTransportTG.Routes()...)
+	router.RegisterRoutes(broadcastTransportTG.Routes()...)
 
 	flows := make(map[string]core_tg_dialog.Flow)
 	for _, flow := range usersTransportTG.Flows() {
@@ -213,6 +232,9 @@ func main() {
 		flows[flow.ID] = flow
 	}
 	for _, flow := range subscriptionsTransportTG.Flows() {
+		flows[flow.ID] = flow
+	}
+	for _, flow := range broadcastTransportTG.Flows() {
 		flows[flow.ID] = flow
 	}
 
@@ -248,6 +270,9 @@ func main() {
 	})
 	group.Go(func() error {
 		return reminderWorker.Run(gctx)
+	})
+	group.Go(func() error {
+		return broadcastWorker.Run(gctx)
 	})
 
 	if err := group.Wait(); err != nil {
