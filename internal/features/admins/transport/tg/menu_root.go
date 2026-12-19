@@ -22,9 +22,14 @@ func (h *AdminsTGHandler) MenuRoot(
 
 	var rows [][]tgbotapi.InlineKeyboardButton
 	if h.isSuperAdmin(ctx, core_tg_request.FromUser(update).ID) {
-		rows = append(rows, tgbotapi.NewInlineKeyboardRow(
-			tgbotapi.NewInlineKeyboardButtonData(h.paymentsLabel(ctx), "pay:admin"),
-		))
+		rows = append(rows,
+			tgbotapi.NewInlineKeyboardRow(
+				tgbotapi.NewInlineKeyboardButtonData(h.paymentsLabel(ctx), "pay:admin"),
+			),
+			tgbotapi.NewInlineKeyboardRow(
+				tgbotapi.NewInlineKeyboardButtonData("📢 Рассылка", "broadcast:start"),
+			),
+		)
 	}
 
 	text := "Админ меню"

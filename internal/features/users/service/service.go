@@ -37,6 +37,10 @@ type UsersRepository interface {
 		telegramID int64,
 	) error
 
+	ListTelegramIDs(
+		ctx context.Context,
+	) ([]int64, error)
+
 	ListUserOverviews(
 		ctx context.Context,
 		filter domain.UserFilter,
