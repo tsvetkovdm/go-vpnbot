@@ -20,8 +20,9 @@ type BroadcastWorker struct {
 	usersService UsersService
 	sender       Sender
 	screens      Screens
+	superAdminID int64
 	log          *core_logger.Logger
-	jobs         chan job
+	jobs         chan string
 }
 
 type UsersService interface {
@@ -37,29 +38,26 @@ type Screens interface {
 	) int
 }
 
-type job struct {
-	adminChatID int64
-	text        string
-}
-
 func NewBroadcastWorker(
 	usersService UsersService,
 	sender Sender,
 	screens Screens,
+	superAdminID int64,
 	log *core_logger.Logger,
 ) *BroadcastWorker {
 	return &BroadcastWorker{
 		usersService: usersService,
 		sender:       sender,
 		screens:      screens,
+		superAdminID: superAdminID,
 		log:          log,
-		jobs:         make(chan job),
+		jobs:         make(chan string),
 	}
 }
 
-func (w *BroadcastWorker) Enqueue(adminChatID int64, text string) bool {
+func (w *BroadcastWorker) Enqueue(text string) bool {
 	select {
-	case w.jobs <- job{adminChatID: adminChatID, text: text}:
+	case w.jobs <- text:
 		return true
 	default:
 		return false
@@ -75,25 +73,25 @@ func (w *BroadcastWorker) Run(ctx context.Context) error {
 		case <-ctx.Done():
 			w.log.Warn("broadcast worker stopped")
 			return nil
-		case j := <-w.jobs:
-			w.run(ctx, j)
+		case text := <-w.jobs:
+			w.run(ctx, text)
 		}
 	}
 }
 
-func (w *BroadcastWorker) run(ctx context.Context, j job) {
+func (w *BroadcastWorker) run(ctx context.Context, text string) {
 	ids, err := w.usersService.ListTelegramIDs(ctx)
 	if err != nil {
 		if ctx.Err() != nil {
 			return
 		}
 		w.log.Error("broadcast: list telegram ids", zap.Error(err))
-		w.screens.Replace(ctx, j.adminChatID, "❌ Рассылка не началась: не удалось получить список пользователей.", reportMarkup())
+		w.screens.Replace(ctx, w.superAdminID, "❌ Рассылка не началась: не удалось получить список пользователей.", reportMarkup())
 		return
 	}
 
 	w.log.Info("broadcast started", zap.Int("total", len(ids)))
-	report := broadcast(ctx, w.sender, ids, j.text, broadcastPause)
+	report := broadcast(ctx, w.sender, ids, text, broadcastPause)
 
 	for _, f := range report.Failed {
 		w.log.Warn("broadcast not delivered", zap.Int64("telegram_id", f.TelegramID), zap.Error(f.Err))
@@ -112,7 +110,7 @@ func (w *BroadcastWorker) run(ctx context.Context, j job) {
 		zap.Int("delivered", report.Delivered),
 		zap.Int("total", report.Total),
 	)
-	w.screens.Replace(ctx, j.adminChatID, reportText(report), reportMarkup())
+	w.screens.Replace(ctx, w.superAdminID, reportText(report), reportMarkup())
 }
 
 func reportText(r Report) string {
